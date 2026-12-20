@@ -821,7 +821,8 @@ namespace SensorHttp
 				float NeedleRadius = OuterRadius * 0.95f;
 				float NutRadius = OuterRadius * 0.05f;
 				SKRect Rect;
-				SKPath Path = new SKPath();
+				SKPathBuilder PathBuilder = new SKPathBuilder();
+				SKPath Path;
 				SKShader Gradient = SKShader.CreateSweepGradient(new SKPoint(NeedleX0, NeedleY0),
 					new SKColor[] { (this.lastMotion.HasValue && this.lastMotion.Value ? SKColors.Green : SKColors.Black), SKColors.White },
 					new float[] { 0, 1 });
@@ -839,11 +840,12 @@ namespace SensorHttp
 				};
 
 				Rect = new SKRect(NeedleX0 - OuterRadius, NeedleY0 - OuterRadius, NeedleX0 + OuterRadius, NeedleY0 + OuterRadius);
-				Path.ArcTo(Rect, -180, 180, true);
+				PathBuilder.ArcTo(Rect, -180, 180, true);
 
 				Rect = new SKRect(NeedleX0 - InnerRadius, NeedleY0 - InnerRadius, NeedleX0 + InnerRadius, NeedleY0 + InnerRadius);
-				Path.ArcTo(Rect, 0, -180, false);
-				Path.Close();
+				PathBuilder.ArcTo(Rect, 0, -180, false);
+				PathBuilder.Close();
+				Path = PathBuilder.Detach();
 
 				Canvas.DrawPath(Path, GaugeBackground);
 				Canvas.DrawPath(Path, GaugeOutline);
@@ -896,7 +898,7 @@ namespace SensorHttp
 					Canvas.Translate(LabelX, LabelY);
 					Canvas.RotateDegrees(LabelDeg);
 					Canvas.Translate(-TextWidth * 0.5f, -TextHeight * 0.5f);
-					Canvas.DrawText(s, 0, 0, Font, Pen);
+					Canvas.DrawText(s, 0, 0, SKTextAlign.Left, Font, Pen);
 					Canvas.ResetMatrix();
 				}
 
@@ -907,18 +909,20 @@ namespace SensorHttp
 					float NeedleX1 = (float)(NeedleRadius * Math.Sin(AngleRad) + NeedleX0);
 					float NeedleY1 = (float)(NeedleY0 - NeedleRadius * Math.Cos(AngleRad));
 
-					Path = new SKPath();
 					Rect = new SKRect(NeedleX0 - NutRadius, NeedleY0 - NutRadius, NeedleX0 + NutRadius, NeedleY0 + NutRadius);
-					Path.ArcTo(Rect, AngleDeg - 180, -180, true);
+					PathBuilder.ArcTo(Rect, AngleDeg - 180, -180, true);
 
-					Path.LineTo(NeedleX1, NeedleY1);
-					Path.Close();
+					PathBuilder.LineTo(NeedleX1, NeedleY1);
+					PathBuilder.Close();
+					Path = PathBuilder.Detach();
 
 					Canvas.DrawPath(Path, Needle);
 
 					Path.Dispose();
 					Needle.Dispose();
 				}
+
+				PathBuilder.Dispose();
 
 				return Surface.Snapshot();
 			}

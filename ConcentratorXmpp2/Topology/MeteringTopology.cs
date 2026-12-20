@@ -26,7 +26,12 @@ namespace ConcentratorXmpp.Topology
 
 		public IEnumerable<INode> RootNodes => new INode[] { ActuatorNode, SensorNode };
 
-		public event EventHandlerAsync<SourceEvent> OnEvent;
+		// The nodes are static, so no source events are raised.
+		public event EventHandlerAsync<SourceEvent> OnEvent
+		{
+			add { }
+			remove { }
+		}
 
 		public Task<bool> CanViewAsync(RequestOrigin Caller)
 		{
