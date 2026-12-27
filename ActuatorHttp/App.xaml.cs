@@ -330,9 +330,10 @@ namespace ActuatorHttp
 					if (!req.HasData || req.Session is null)
 						throw new BadRequestException();
 
-					object Obj = await req.DecodeDataAsync();
+					ContentResponse Content = await req.DecodeDataAsync();
+					Content.AssertOk();
 
-					if (!(Obj is Dictionary<string, string> Form) ||
+					if (!(Content.Decoded is Dictionary<string, string> Form) ||
 						!Form.TryGetValue("UserName", out string UserName) ||
 						!Form.TryGetValue("Password", out string Password))
 					{
@@ -344,7 +345,7 @@ namespace ActuatorHttp
 					if (req.Session.TryGetVariable("from", out Variable v))
 						From = v.ValueObject as string;
 
-					if (string.IsNullOrEmpty(From))
+					if (!IsLocal(From, req))
 						From = "/Index.md";
 
 					IUser User = await this.Login(UserName, Password);
@@ -446,6 +447,16 @@ namespace ActuatorHttp
 		private string CalcHash(string Password)
 		{
 			return Waher.Security.Hashes.ComputeSHA256HashString(Encoding.UTF8.GetBytes(Password + ":" + this.deviceId));
+		}
+
+		/// <summary>
+		/// Checks if an address leads to a page on this device. If not, a link to the login page could send the user to another web site.
+		/// </summary>
+		private static bool IsLocal(string Address, HttpRequest Request)
+		{
+			return Uri.TryCreate(Address, UriKind.Absolute, out Uri Parsed) &&
+				Uri.TryCreate(Request.Header.GetURL(), UriKind.Absolute, out Uri Current) &&
+				Uri.Compare(Parsed, Current, UriComponents.SchemeAndServer, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) == 0;
 		}
 
 		private async Task<IUser> Login(string UserName, string Password)
